@@ -68,3 +68,64 @@ function onScroll(){
 window.addEventListener('scroll',function(){if(!ticking){ticking=true;requestAnimationFrame(onScroll);}},{passive:true});
 onScroll();
 })();
+
+(function(){
+'use strict';
+var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* falling gold coins in the hero */
+var sky=document.querySelector('.coins-fall');
+if(sky&&!reduce){
+  for(var i=0;i<9;i++){
+    var c=document.createElement('img');
+    c.className='fall';c.src='assets/img/coin-sm.png';c.alt='';
+    c.style.left=(3+i*11.5)+'%';
+    c.style.width=(14+((i*7)%16))+'px';
+    c.style.animationDuration=(11+(i*3)%9)+'s';
+    c.style.animationDelay=(-i*2.3)+'s';
+    sky.appendChild(c);
+  }
+}
+/* shell casings drifting through the gameplay board */
+var cz=document.querySelector('.casings');
+if(cz&&!reduce){
+  for(var j=0;j<10;j++){
+    var s=document.createElement('i');s.className='casing';
+    s.style.left=(4+j*9.6)+'%';
+    s.style.animationDuration=(5+(j*1.7)%5)+'s';
+    s.style.animationDelay=(-j*1.1)+'s';
+    cz.appendChild(s);
+  }
+}
+/* blood oath stamp on swearing a Marker */
+var btn=document.getElementById('wager-btn'),stamp=document.getElementById('stamp');
+if(btn&&stamp)btn.addEventListener('click',function(){
+  if(!btn.classList.contains('on')){stamp.classList.remove('hit');return;}
+  stamp.classList.remove('hit');void stamp.offsetWidth;stamp.classList.add('hit');
+});
+/* ledger page turn */
+var led=document.querySelector('.ledger');
+if(led){
+  if(reduce||!('IntersectionObserver' in window))led.classList.add('in');
+  else{var io=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){led.classList.add('in');io.disconnect();}});},{threshold:.15});io.observe(led);}
+}
+/* art style and layout switcher */
+var style='painted',layout='full';
+try{var sv=JSON.parse(localStorage.getItem('jw_cards')||'null');if(sv){if(/^(anime|arcane|painted)$/.test(sv.s))style=sv.s;if(/^(full|half)$/.test(sv.l))layout=sv.l;}}catch(e){}
+var imgs=[].slice.call(document.querySelectorAll('img[data-card]'));
+var groups=[document.querySelector('.hfan'),document.querySelector('.fan'),document.querySelector('.rar')];
+function apply(animate){
+  imgs.forEach(function(im){im.src='assets/cards/'+style+'-'+im.getAttribute('data-card')+'-'+layout+'.webp';});
+  if(animate&&!reduce)groups.forEach(function(g){if(!g)return;g.classList.remove('swap');void g.offsetWidth;g.classList.add('swap');});
+  [].forEach.call(document.querySelectorAll('.sw[data-style]'),function(b){var on=b.getAttribute('data-style')===style;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);});
+  [].forEach.call(document.querySelectorAll('.sw[data-layout]'),function(b){var on=b.getAttribute('data-layout')===layout;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);});
+  try{localStorage.setItem('jw_cards',JSON.stringify({s:style,l:layout}));}catch(e){}
+}
+[].forEach.call(document.querySelectorAll('.sw[data-style]'),function(b){b.addEventListener('click',function(){style=b.getAttribute('data-style');apply(true);});});
+[].forEach.call(document.querySelectorAll('.sw[data-layout]'),function(b){b.addEventListener('click',function(){layout=b.getAttribute('data-layout');apply(true);});});
+apply(false);
+/* card tilt */
+[].forEach.call(document.querySelectorAll('.rar figure .card'),function(c){
+  c.addEventListener('pointermove',function(e){var r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;c.style.setProperty('--ry',(x*14).toFixed(1)+'deg');c.style.setProperty('--rx',(-y*14).toFixed(1)+'deg');});
+  c.addEventListener('pointerleave',function(){c.style.setProperty('--ry','0deg');c.style.setProperty('--rx','0deg');});
+});
+})();
